@@ -1,0 +1,48 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: fraud-detection-backend
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/frauddb}
+    username: ${SPRING_DATASOURCE_USERNAME:frauduser}
+    password: ${SPRING_DATASOURCE_PASSWORD:Login+369}
+
+  jpa:
+    hibernate:
+      # 'update' is fine for local dev; use Flyway/Liquibase migrations in real prod
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  mail:
+    host: ${SPRING_MAIL_HOST:smtp.gmail.com}
+    port: ${SPRING_MAIL_PORT:587}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+  web:
+    cors:
+      allowed-origins: "http://localhost:5173"
+
+# --- App-specific config ---
+model-service:
+  url: ${MODEL_SERVICE_URL:http://localhost:8000}
+
+fraud:
+  desk-email: ${FRAUD_DESK_EMAIL:fraud-desk@example.com}
+  review-threshold: 0.35   # mirrors the tuned threshold baked into the model service
+
+simulator:
+  enabled: ${SIMULATOR_ENABLED:true}
+  interval-ms: ${SIMULATOR_INTERVAL_MS:800}

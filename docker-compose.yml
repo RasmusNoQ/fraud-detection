@@ -1,0 +1,80 @@
+version: "3.8"
+
+services:
+
+  # --- Postgres: transactions + decisions store ---
+  postgres:
+    image: postgres:16-alpine
+    container_name: fraud-postgres
+    environment:
+      POSTGRES_DB: frauddb
+      POSTGRES_USER: fraud_app
+      POSTGRES_PASSWORD: change_me_in_prod
+    ports:
+      - "5432:5432"
+    volumes:
+      - fraud_pg_data:/var/lib/postgresql/data
+      # runs automatically on first container boot - guarantees the table
+      # exists before the backend's first query, independent of Hibernate's
+      # ddl-auto setting
+      - ./backend/src/main/resources/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fraud_app -d frauddb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # --- Python model scoring service (wraps the trained XGBoost model) ---
+  model-service:
+    build: ./model-service
+    container_name: fraud-model-service
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL_PATH: /app/artifacts/fraud_xgb_model.joblib
+      ENCODERS_PATH: /app/artifacts/label_encoders.joblib
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  # --- Java Spring Boot backend: simulator, model calls, rules, persistence, notifications, REST ---
+  backend:
+    build: ./backend
+    container_name: fraud-backend
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      model-service:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/frauddb
+      SPRING_DATASOURCE_USERNAME: fraud_app
+      SPRING_DATASOURCE_PASSWORD: change_me_in_prod
+      MODEL_SERVICE_URL: http://model-service:8000
+      SPRING_MAIL_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_USER:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASS:-}
+      FRAUD_DESK_EMAIL: ${FRAUD_DESK_EMAIL:-fraud-desk@example.com}
+      # set to "false" once you're feeding it a real transaction source instead
+      SIMULATOR_ENABLED: "true"
+      SIMULATOR_INTERVAL_MS: "800"
+
+  # --- React frontend ---
+  frontend:
+    build: ./frontend
+    container_name: fraud-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    environment:
+      VITE_API_BASE_URL: http://localhost:8080
+
+volumes:
+  fraud_pg_data:
