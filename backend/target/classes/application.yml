@@ -26,7 +26,7 @@ spring:
     host: ${SPRING_MAIL_HOST:smtp.gmail.com}
     port: ${SPRING_MAIL_PORT:465}
     username: ${SPRING_MAIL_USERNAME:danyyel770@gmail.com}
-    password: ${SPRING_MAIL_PASSWORD:huyptvzkbgafdwlm}
+    password: ${SPRING_MAIL_PASSWORD:hu}
     properties:
       mail:
         smtp:
