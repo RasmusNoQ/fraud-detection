@@ -8,18 +8,15 @@ services:
     container_name: fraud-postgres
     environment:
       POSTGRES_DB: frauddb
-      POSTGRES_USER: fraud_app
-      POSTGRES_PASSWORD: change_me_in_prod
+      POSTGRES_USER: ${DB_USER:-frauduser}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-Login+369}
     ports:
       - "5432:5432"
     volumes:
       - fraud_pg_data:/var/lib/postgresql/data
-      # runs automatically on first container boot - guarantees the table
-      # exists before the backend's first query, independent of Hibernate's
-      # ddl-auto setting
       - ./backend/src/main/resources/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U fraud_app -d frauddb"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-fraud_app} -d frauddb"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -52,16 +49,17 @@ services:
       model-service:
         condition: service_healthy
     environment:
+      # these MUST match the postgres service's credentials above - both
+      # read from the same .env variables so they can't drift apart
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/frauddb
-      SPRING_DATASOURCE_USERNAME: fraud_app
-      SPRING_DATASOURCE_PASSWORD: change_me_in_prod
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-frauduser}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-Login+369}
       MODEL_SERVICE_URL: http://model-service:8000
       SPRING_MAIL_HOST: ${SMTP_HOST:-smtp.gmail.com}
       SPRING_MAIL_PORT: ${SMTP_PORT:-587}
-      SPRING_MAIL_USERNAME: ${SMTP_USER:-}
-      SPRING_MAIL_PASSWORD: ${SMTP_PASS:-}
-      FRAUD_DESK_EMAIL: ${FRAUD_DESK_EMAIL:-fraud-desk@example.com}
-      # set to "false" once you're feeding it a real transaction source instead
+      SPRING_MAIL_USERNAME: ${SMTP_USER:-danyyel770@gmail.com}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASS:-nasarawa1999}
+      FRAUD_DESK_EMAIL: ${FRAUD_DESK_EMAIL:-danyyell538@gmail.com}
       SIMULATOR_ENABLED: "true"
       SIMULATOR_INTERVAL_MS: "800"
 
