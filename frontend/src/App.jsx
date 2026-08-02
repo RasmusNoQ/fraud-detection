@@ -36,7 +36,7 @@ export default function App() {
     <div className="app">
       <header className="app-header">
         <div>
-          <h1>Vigil — Fraud Operations Dashboard</h1>
+          <h1>OLA — Fraud Operations Dashboard</h1>
           <p className="sub">Real-time transaction monitoring</p>
         </div>
         <div className="status">
